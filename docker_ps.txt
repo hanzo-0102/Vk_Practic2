@@ -1,0 +1,11 @@
+NAMES              STATUS                    PORTS
+svb-spark-stream   Up 15 seconds             
+svb-iceberg-rest   Up 26 minutes             0.0.0.0:18181->8181/tcp, [::]:18181->8181/tcp
+svb-spark-worker   Up 32 minutes             0.0.0.0:8082->8082/tcp, [::]:8082->8082/tcp
+svb-spark-master   Up 32 minutes             0.0.0.0:7077->7077/tcp, [::]:7077->7077/tcp, 0.0.0.0:8081->8081/tcp, [::]:8081->8081/tcp
+svb-producer       Up 33 minutes             
+svb-grafana        Up 36 minutes             0.0.0.0:13000->3000/tcp, [::]:13000->3000/tcp
+svb-trino          Up 36 minutes (healthy)   0.0.0.0:18080->8080/tcp, [::]:18080->8080/tcp
+svb-minio          Up 41 minutes (healthy)   0.0.0.0:9000-9001->9000-9001/tcp, [::]:9000-9001->9000-9001/tcp
+svb-postgres       Up 41 minutes (healthy)   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+svb-kafka          Up 41 minutes (healthy)   0.0.0.0:9092->9092/tcp, [::]:9092->9092/tcp

@@ -1,0 +1,114 @@
+{
+  "uid": "svb-realtime",
+  "title": "Variant 2 - Live monitoring (speed layer)",
+  "tags": ["streaming", "iot", "lambda"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Events per minute by device type",
+      "datasource": { "type": "postgres", "uid": "metrics-pg" },
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 20, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT window_start AS time, device_type AS metric, events_cnt AS value FROM realtime_metrics_1m WHERE $__timeFilter(window_start) ORDER BY window_start"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Average metric value per minute window",
+      "datasource": { "type": "postgres", "uid": "metrics-pg" },
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 10, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT window_start AS time, device_type AS metric, avg_value AS value FROM realtime_metrics_1m WHERE $__timeFilter(window_start) ORDER BY window_start"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Events in the last hour",
+      "datasource": { "type": "postgres", "uid": "metrics-pg" },
+      "gridPos": { "x": 0, "y": 8, "w": 6, "h": 4 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(SUM(events_cnt), 0) AS total FROM realtime_metrics_1m WHERE window_start >= now() - interval '1 hour'"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Max p95 in the last hour",
+      "datasource": { "type": "postgres", "uid": "metrics-pg" },
+      "gridPos": { "x": 6, "y": 8, "w": 6, "h": 4 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(MAX(p95_value), 0) AS p95 FROM realtime_metrics_1m WHERE window_start >= now() - interval '1 hour'"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Latest minute windows",
+      "datasource": { "type": "postgres", "uid": "metrics-pg" },
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT window_start, window_end, device_type, events_cnt, unique_devices, round(avg_value::numeric, 2) AS avg_value, round(p95_value::numeric, 2) AS p95_value FROM realtime_metrics_1m ORDER BY window_start DESC LIMIT 50"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Daily batch reports and reconciliation",
+      "datasource": { "type": "postgres", "uid": "metrics-pg" },
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT d.report_date, d.device_type, d.events_cnt, d.unique_devices, round(d.avg_value::numeric, 2) AS avg_value, round(d.p95_value::numeric, 2) AS p95_value, r.stream_cnt, r.batch_cnt, r.diff_cnt, r.status FROM daily_reports d LEFT JOIN LATERAL (SELECT stream_cnt, batch_cnt, diff_cnt, status FROM reconciliation_log r WHERE r.report_date = d.report_date ORDER BY checked_at DESC LIMIT 1) r ON true ORDER BY d.report_date DESC, d.device_type"
+        }
+      ]
+    }
+  ]
+}
